@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hacienda San Juan — Beta v7.2.2-fix (herds normalizados)</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+  <style>
+    :root{--bg:#0b1220;--panel:#101a2e;--panel2:#0f1a33;--text:#e7eefc;--muted:#a9b7d6;--border:rgba(255,255,255,.08);--shadow:0 10px 30px rgba(0,0,0,.35);}
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;background:var(--bg);color:var(--text);}
+    #app{display:grid;grid-template-columns:520px 1fr;height:100%;}
+    #sidebar{border-right:1px solid var(--border);background:linear-gradient(180deg,var(--panel),var(--panel2));padding:14px;overflow:auto;}
+    #map{height:100%;}
+    h1{font-size:18px;margin:0 0 6px 0;}
+    .sub{color:var(--muted);font-size:12px;margin:0 0 12px 0;line-height:1.35;}
+    .card{border:1px solid var(--border);border-radius:16px;padding:12px;background:rgba(255,255,255,.03);margin-bottom:12px;box-shadow:var(--shadow);}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+    .pill{font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+    .btn{appearance:none;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text);padding:8px 10px;border-radius:12px;cursor:pointer;font-weight:900;font-size:13px;}
+    .btn:hover{border-color:rgba(255,255,255,.18)}
+    .btn.primary{border-color:rgba(122,162,255,.40);background:rgba(122,162,255,.12);}
+    .btn.danger{border-color:rgba(255,107,107,.35);background:rgba(255,107,107,.10);}
+    .btn.small{padding:6px 8px;font-size:12px;}
+    input,select,textarea{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:12px;border:1px solid var(--border);background:rgba(0,0,0,.20);color:var(--text);}
+    textarea{min-height:64px;resize:vertical;}
+    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px;}
+    .list{display:flex;flex-direction:column;gap:8px;}
+    .item{border:1px solid var(--border);border-radius:16px;padding:10px;background:rgba(255,255,255,.02);}
+    .item:hover{border-color:rgba(255,255,255,.16)}
+    .item.active{outline:2px solid rgba(122,162,255,.35);border-color:rgba(122,162,255,.35);}
+    .titleRow{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;}
+    .titleBtn{display:flex;align-items:center;gap:8px;border:none;background:transparent;color:var(--text);padding:0;cursor:pointer;text-align:left;}
+    .titleBtn:hover{opacity:.92;}
+    .name{font-weight:900;font-size:13px;}
+    .meta{color:var(--muted);font-size:12px;margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;}
+    .kv{display:grid;grid-template-columns:190px 1fr;gap:6px 10px;font-size:13px;}
+    .k{color:var(--muted)}
+    .sep{height:1px;background:var(--border);margin:10px 0;}
+    .hint{font-size:12px;color:var(--muted);line-height:1.35;}
+    .tabs{display:flex;gap:8px;}
+    .tab{flex:1;text-align:center;padding:8px;border-radius:12px;border:1px solid var(--border);cursor:pointer;font-weight:900;font-size:13px;color:var(--muted);background:rgba(255,255,255,.02);}
+    .tab.active{color:var(--text);border-color:rgba(122,162,255,.45);background:rgba(122,162,255,.12);}
+    #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:none;padding:10px 12px;border-radius:14px;border:1px solid var(--border);background:rgba(16,26,46,.95);color:var(--text);box-shadow:var(--shadow);max-width:min(920px,calc(100% - 24px));z-index:9999;}
+    #toast b{color:#ffd166}
+    .modalBackdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:14px;z-index:9998;}
+    .modal{width:min(720px,100%);background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--border);border-radius:18px;padding:14px;box-shadow:var(--shadow);}
+    .modal h2{font-size:16px;margin:0 0 6px;}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+    .checkrow{display:flex;align-items:center;gap:10px;}
+    .checkrow input{width:auto}
+    .inlineControls{margin-top:10px;padding-top:10px;border-top:1px dashed rgba(255,255,255,.12);}
+    .smallLabel{font-size:12px;color:var(--muted);margin-bottom:6px;}
+    .labelPill{font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted);white-space:nowrap;}
+    .dot{
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  display: inline-block;
+  margin-right: 8px;
+  flex: 0 0 10px;
+    }
+    .dot.occ{background:#d62828;}        /* rojo */
+    .dot.warn{background:#f77f00;}       /* naranja */
+    .dot.mid{background:#fcbf49;}        /* amarillo */
+    .dot.good{background:#90be6d;}       /* verde claro */
+    .dot.free{background:#2a9d8f;}       /* verde */
+    .dot.free{background:rgba(87,211,140,.9);}
+    .dot.na{background:rgba(255,209,102,.9);}
+    .potrero-label{background:rgba(11,18,32,.72);border:1px solid rgba(255,255,255,.14);color:var(--text);font-weight:900;font-size:11px;padding:3px 6px;border-radius:10px;box-shadow:0 6px 16px rgba(0,0,0,.25);}
+    .leaflet-tooltip.potrero-label::before{display:none;}
+    @media (max-width: 900px){#app{grid-template-columns:1fr;grid-template-rows:52% 48%;}#sidebar{border-right:none;border-bottom:1px solid var(--border);}}
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="sidebar">
+    <h1>Hacienda San Juan — Beta v7.2.2-fix (herds normalizados)</h1>
+    <div class="sub">Arreglo: dropdowns ya no hacen zoom. El zoom solo ocurre al hacer clic en el <b>título</b>. Nuevo: <b>Rebaños</b>.</div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div class="pill" id="clockPill">—</div>
+        <div class="row">
+          <button class="btn small" id="exportBtn">Exportar</button>
+          <button class="btn small primary" id="configBtn">Config potrero</button>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <div class="grid2">
+        <div><label>Modo de tiempo</label><select id="timeMode"><option value="real">Tiempo real</option><option value="sim">Simulación</option></select></div>
+        <div><label>Velocidad (simulación)</label><select id="simSpeed"><option value="3600">1 hora / segundo</option><option value="2880">1 día / 30 s</option><option value="43200">1 día / 2 s</option><option value="86400">1 día / segundo</option></select></div>
+      </div>
+      <div class="sep"></div>
+      <div class="hint"><span class="dot occ"></span> ocupado &nbsp;&nbsp; <span class="dot free"></span> libre</div>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <div class="tab active" id="tabPotreros">Potreros</div>
+        <div class="tab" id="tabRebanos">Rebaños</div>
+        <div class="tab" id="tabZonas">Zonas</div>
+      </div>
+      <div class="sep"></div>
+
+      <div id="panelPotreros">
+        <div class="row" style="justify-content:space-between"><div class="pill" id="potsCountPill">—</div><div class="pill" id="zonesStatePill">—</div></div>
+        <div class="sep"></div>
+        <div class="list" id="potsList"></div>
+      </div>
+
+      <div id="panelRebanos" style="display:none">
+        <div class="row" style="justify-content:space-between"><div class="pill" id="herdsCountPill">—</div><button class="btn small primary" id="addHerdBtn">+ Rebaño</button></div>
+        <div class="sep"></div>
+        <div class="list" id="herdsList"></div>
+      </div>
+
+      <div id="panelZonas" style="display:none">
+        <div class="hint">Desactiva una zona para ocultar sus potreros.</div>
+        <div class="sep"></div>
+        <div class="list" id="zonesList"></div>
+        <div class="sep"></div>
+        <div class="checkrow"><input type="checkbox" id="useZonesChk" checked /><label style="margin:0">Usar zonas (Z01/Z02)</label></div>
+      </div>
+    </div>
+
+    <div class="card" id="detailsCard" style="display:none">
+      <div class="row" style="justify-content:space-between"><div style="font-weight:900">Detalle potrero</div></div>
+      <div class="sep"></div>
+      <div class="kv" id="kv"></div>
+      <div class="sep"></div>
+      <div class="grid2">
+        <div><label>Rebaño asignado</label><select id="herdAssignSelect"></select></div>
+        <div><label>Mover a</label><select id="moveToSelect"></select></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn primary" id="assignBtn">Asignar</button>
+        <button class="btn primary" id="moveBtn">Mover rebaño</button>
+        <button class="btn danger" id="unassignBtn">Quitar rebaño</button>
+      </div>
+      <div class="hint" style="margin-top:10px"><b>Quitar rebaño</b> marca salida hoy. Normalmente usar <b>Mover rebaño</b>.</div>
+    </div>
+  </div>
+  <div id="map"></div>
+</div>
+<div id="toast"></div>
+
+<!-- Modal Potrero -->
+<div class="modalBackdrop" id="modalBackdrop" aria-hidden="true">
+  <div class="modal">
+    <h2>Configuración del potrero</h2>
+    <div class="sub">Se guarda en este navegador.</div>
+    <div class="grid2"><div><label>ID</label><input id="f_id" disabled /></div><div><label>Nombre</label><input id="f_nombre" /></div></div>
+    <div class="grid2"><div><label>Área (ha)</label><input id="f_area" type="number" step="0.01" /></div><div><label>Tipo de pasto</label><select id="f_pasto"><option value="Brachiaria">Brachiaria</option><option value="Guinea">Guinea</option><option value="Natural">Natural</option><option value="Humidicola">Humidicola</option></select></div></div>
+    <div class="grid2"><div><label>Producción (kg MS/ha por ciclo)</label><input id="f_prod" type="number" step="1" min="0" /></div><div><label>Utilización (0–1)</label><input id="f_util" type="number" step="0.01" min="0" max="1" /></div></div>
+    <div class="grid2"><div><label>Última entrada (YYYY-MM-DD)</label><input id="f_entrada" /></div><div><label>Última salida (YYYY-MM-DD)</label><input id="f_salida" /></div></div>
+    <div class="grid4"><div><label>Días recuperación objetivo (lluvia)</label><input id="f_rec_ll" type="number" step="1" min="1" /></div><div><label>Días recuperación objetivo (sequía)</label><input id="f_rec_sq" type="number" step="1" min="1" /></div><div><label>Crecimiento (kg MS/ha/día)</label><input id="f_growth" type="number" step="1" min="0" /></div><div><label>Notas</label><input id="f_notas" /></div></div>
+    <div class="sep"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="cancelBtn">Cancelar</button><button class="btn primary" id="saveBtn">Guardar</button></div>
+  </div>
+</div>
+
+<!-- Modal Rebaño -->
+<div class="modalBackdrop" id="herdModalBackdrop" aria-hidden="true">
+  <div class="modal">
+    <h2 id="herdModalTitle">Rebaño</h2>
+    <div class="sub">Ejemplo: “toros 120 Diego”.</div>
+    <div class="grid2"><div><label>ID</label><input id="h_id" disabled /></div><div><label>Etiqueta corta</label><input id="h_label" placeholder="Ej: Diego" /></div></div>
+    <div class="grid3"><div><label>Especie</label><select id="h_species"><option value="vacuno">Vacuno</option><option value="bufalo">Búfalo</option><option value="otro">Otro</option></select></div><div><label>Grupo etario</label><input id="h_age" placeholder="Ej: Toretes 300 kg" /></div><div><label>Cantidad</label><input id="h_count" type="number" step="1" min="0" /></div></div>
+    
+    <div class="grid3">
+      <div><label>Peso vivo promedio (kg)</label><input id="h_weight" type="number" step="1" min="0" /></div>
+      <div><label>Consumo (% PV / día)</label><input id="h_pct" type="number" step="0.1" min="0" max="10" /></div>
+      <div><label>Objetivo</label><select id="h_obj"><option value="engorde">Engorde</option><option value="cria">Cría</option><option value="reproduccion">Reproducción</option></select></div>
+    </div>
+<label>Nota</label><textarea id="h_note" placeholder="Ej: toros 120 Diego"></textarea>
+    <div class="sep"></div>
+    <div class="row" style="justify-content:space-between">
+      <button class="btn danger" id="deleteHerdBtn">Eliminar</button>
+      <div class="row"><button class="btn" id="cancelHerdBtn">Cancelar</button><button class="btn primary" id="saveHerdBtn">Guardar</button></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const STORAGE_KEY="hacienda_san_juan_beta_v7_2_2";
+const UI_KEY="hacienda_san_juan_beta_v7_2_2_ui";
+const HERDS_KEY="hacienda_san_juan_beta_v7_2_2_herds";
+
+let baseGeo=null, data=null, adj=null;
+let selectedId=null;
+let layerById=new Map();
+let labelById=new Map();
+
+let useZones=true;
+let enabledZones=new Set();
+let timeMode="real";
+let simFactor=3600; // 1 hora cada 1 s
+let simStartReal=Date.now();
+let simStartVirtual=Date.now();
+
+let herds=[];
+
+const DEFAULT_PROD_CICLO=1000; // kg MS/ha por ciclo
+const DEFAULT_UTIL=0.75;
+const DEFAULT_REC_LLUVIA=21;
+const DEFAULT_REC_SEQUIA=40;
+const DEFAULT_GROWTH_KGMS_HA_DIA=30; // kg MS/ha/día (recuperación)
+
+const LLUVIA_MESES=new Set([5,6,7,8,9,10,11]); // mayo-nov
+
+function defaultPctPV(grupo){
+  const g=String(grupo||"").toLowerCase();
+  if(g==="becerros"||g==="becerras") return 3.0;
+  if(g==="mautes"||g==="mautas") return 2.7;
+  if(g==="toretes"||g==="novillas") return 2.5;
+  if(g==="vacas") return 2.5;
+  if(g==="toros") return 2.0;
+  return 2.5;
+}
+
+function normalizeHerd(h){
+  if(!h) return h;
+  // compat fields
+  if(h.numero_animales==null) h.numero_animales = (h.count!=null)?Number(h.count):0;
+  if(h.count==null) h.count = (h.numero_animales!=null)?Number(h.numero_animales):0;
+  if(h.peso_vivo_promedio_kg==null) h.peso_vivo_promedio_kg = (h.weight!=null)?Number(h.weight):300;
+  if(h.weight==null) h.weight = (h.peso_vivo_promedio_kg!=null)?Number(h.peso_vivo_promedio_kg):300;
+  if(h.consumo_pct_pv==null) h.consumo_pct_pv = (h.pct_pv!=null)?Number(h.pct_pv):defaultPctPV(h.age);
+  if(h.pct_pv==null) h.pct_pv = (h.consumo_pct_pv!=null)?Number(h.consumo_pct_pv):defaultPctPV(h.age);
+  if(!h.objetivo) h.objetivo = "engorde";
+  if(!h.label) h.label = h.nombre || h.id || "";
+  return h;
+}
+
+
+function toast(msg, ms=5200){
+  const el=document.getElementById("toast");
+  el.innerHTML=msg; el.style.display="block";
+  clearTimeout(el._t);
+  el._t=setTimeout(()=>el.style.display="none", ms);
+}
+function loadJSON(key){ try{ const raw=localStorage.getItem(key); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
+function saveUI(){ localStorage.setItem(UI_KEY, JSON.stringify({useZones, enabledZones:[...enabledZones], timeMode, simFactor},null,2)); }
+function saveHerds(){ herds=herds.map(normalizeHerd); localStorage.setItem(HERDS_KEY, JSON.stringify({version:1, herds}, null, 2)); }
+function loadHerds(){ const obj=loadJSON(HERDS_KEY); herds=(obj&&Array.isArray(obj.herds))?obj.herds:[]; herds=herds.map(normalizeHerd); }
+function herdById(id){ const h=herds.find(x=>x.id===id)||null; return normalizeHerd(h); }
+
+function saveUser(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    version:7, savedAt:new Date().toISOString(),
+    features:data.features.map(f=>({
+      id:f.properties.id, nombre:f.properties.nombre, area_ha:f.properties.area_ha, pasto:f.properties.pasto,
+      ultima_entrada:f.properties.ultima_entrada, ultima_salida:f.properties.ultima_salida,
+      dias_recuperacion_obj:f.properties.dias_recuperacion_obj, herd_id:f.properties.herd_id||null,
+      animales:Number(f.properties.animales||0),
+      prod_kgms_ha:Number(f.properties.prod_kgms_ha||0), utilizacion:Number(f.properties.utilizacion||0), cons_kgms_animal_dia:Number(f.properties.cons_kgms_animal_dia||0),
+      notas:f.properties.notas||""
+    }))
+  },null,2));
+}
+function merge(base, user){
+  const byId=new Map();
+  if(user && Array.isArray(user.features)) user.features.forEach(u=>byId.set(u.id,u));
+  const m=JSON.parse(JSON.stringify(base));
+  m.features.forEach(f=>{ const u=byId.get(f.properties.id); if(u) Object.assign(f.properties,u); });
+return m;
+}
+
+// time
+function getVirtualNow(){
+  if(timeMode==="real") return new Date();
+  const elapsed=Date.now()-simStartReal;
+  return new Date(simStartVirtual + elapsed*simFactor);
+}
+function formatClock(d){ return d.toISOString().replace("T"," ").slice(0,19)+"Z"; }
+function todayISO(vNow){ return vNow.toISOString().slice(0,10); }
+function daysBetween(dateISO, vNow){
+  if(!dateISO) return null;
+  const d=new Date(dateISO+"T00:00:00Z");
+  return Math.floor((vNow.getTime()-d.getTime())/(1000*60*60*24));
+}
+
+// datasets
+function zones(){ return data.features.filter(f=>f.properties.tipo==="zona"); }
+function potreros(){ return data.features.filter(f=>f.properties.tipo==="potrero"); }
+function herdCountOnPotrero(p){
+  const hid=p.herd_id||null;
+  if(!hid) return 0;
+  const h=herdById(hid);
+  return h ? Number(h.count||0) : 0;
+}
+function isOccupied(p){ return herdCountOnPotrero(p)>0; }
+
+// migration from legacy animals
+function migrateLegacyAnimals(){
+  if(herds.length) return;
+  let counter=0;
+  for(const f of data.features){
+    if(f.properties.tipo!=="potrero") continue;
+    const n=Number(f.properties.animales||0);
+    if(n>0 && !f.properties.herd_id){
+      counter+=1;
+      const hid=`H${String(counter).padStart(2,"0")}`;
+      herds.push({id:hid,label:`Migrado ${f.properties.id}`,species:"vacuno",age:"Toretes",count:n,numero_animales:n,peso_vivo_promedio_kg:300,consumo_pct_pv:defaultPctPV("Toretes"),objetivo:"engorde",note:`migrado desde animales en ${f.properties.id}`});
+f.properties.herd_id=hid;
+      if(!f.properties.ultima_entrada) f.properties.ultima_entrada=todayISO(getVirtualNow());
+    }
+  }
+  if(counter){ saveHerds(); saveUser(); }
+}
+
+// filtering
+function isEnabled(f){
+  if(!useZones) return true;
+  if(f.properties.tipo==="zona") return enabledZones.has(f.properties.id);
+  if(f.properties.zona_id) return enabledZones.has(f.properties.zona_id);
+  return true;
+}
+
+// calcs
+function clamp01(x){ return Math.max(0,Math.min(1,x)); }
+function daysMaxGrazing(p){
+  // Forraje disponible por ciclo (kg MS)
+  const prod = Number(p.produccion_ms_ha_ciclo||p.prod_kgms_ha||DEFAULT_PROD_CICLO);
+  const util = Number(p.utilizacion||DEFAULT_UTIL);
+  const ha = Number(p.area_ha||0);
+  const forage = (prod>0 && util>0 && ha>0) ? prod*ha*util : null;
+  const hid=p.herd_id||null;
+  if(!hid) return null;
+  const h=herdById(hid);
+  const n = h ? Number(h.numero_animales||h.count||0) : 0;
+  const w = h ? Number(h.peso_vivo_promedio_kg||h.weight||0) : 0;
+  const pct = h ? Number(h.consumo_pct_pv||h.pct_pv||0) : 0; // %PV
+  const consPerAnimal = (w>0 && pct>0) ? (w*(pct/100.0)) : 0; // kg MS/animal/día
+  const consTotal = (n>0 && consPerAnimal>0) ? n*consPerAnimal : 0;
+  if(forage && consTotal>0) return forage/consTotal;
+  return null;
+}
+function currentRemainingPct(p,vNow){
+  // % restante (0-100) según consumo desde última entrada
+  const dm = daysMaxGrazing(p);
+  if(!(dm && isFinite(dm) && dm>0 && p.ultima_entrada)) return null;
+  const days = daysBetween(p.ultima_entrada, vNow);
+  if(!isFinite(days)) return null;
+  const consumed = clamp01(days/dm);
+  const remain = (1-consumed)*100;
+  return clamp01(remain/100)*100;
+}
+
+function consumptionPct(p,vNow){
+  // Para UI: % consumido
+  const remain = currentRemainingPct(p,vNow);
+  if(remain===null) return null;
+  return 100-remain;
+} 
+function recDaysForDate(vNow,p){
+  const d = new Date(vNow);
+  const m = d.getMonth()+1;
+  const isLluvia = LLUVIA_MESES.has(m);
+  const ll = Number(p.dias_recuperacion_lluvia||DEFAULT_REC_LLUVIA);
+  const sq = Number(p.dias_recuperacion_sequia||DEFAULT_REC_SEQUIA);
+  return isLluvia ? ll : sq;
+}
+
+function recoveryPct(p,vNow){
+  if(!p.ultima_salida) return 100;
+  const days=daysBetween(p.ultima_salida,vNow);
+  const target=recDaysForDate(vNow,p);
+  const base = Number(p.estado_pct_salida||0); // 0-100
+  if(!isFinite(days)||!isFinite(target)||target<=0) return base;
+  const add = (100-base)*clamp01(days/target);
+  return clamp01((base+add)/100)*100;
+} 
+function ratioForColor(p, vNow){
+  // ratio 0..1 basado únicamente en el estado real (kgMS)
+  const pct = estadoPct(p);          // 0..100
+  return clamp01(pct/100);           // 0..1
+}
+function colorForRatio(r){ return `hsl(${120*r} 85% 52%)`; }
+function styleFor(p){
+  const r=ratioForColor(p,getVirtualNow());
+  const c=colorForRatio(r);
+  return {color:c,weight:3,fillColor:c,fillOpacity:0.28};
+}
+
+function estadoInicialKgMS(p){
+  const prod = Number(p.produccion_ms_ha_ciclo||p.prod_kgms_ha||DEFAULT_PROD_CICLO);
+  const util = Number(p.utilizacion||DEFAULT_UTIL);
+  const ha = Number(p.area_ha||0);
+  if(!(prod>0 && util>0 && ha>0)) return 0;
+  return prod*ha*util;
+}
+
+function ensureEstado(p){
+  // Mantiene estado_inicial y estado_actual en kg MS (clamp)
+  const init = estadoInicialKgMS(p);
+  p.estado_inicial_kgms = init;
+  if(!isFinite(Number(p.estado_actual_kgms))) p.estado_actual_kgms = init;
+  // clamp
+  p.estado_actual_kgms = Math.max(0, Math.min(init, Number(p.estado_actual_kgms)));
+  if(!p.ultima_actualizacion) p.ultima_actualizacion = todayISO(getVirtualNow());
+  return init;
+}
+
+function estadoPct(p){
+  const init = ensureEstado(p);
+  if(!(init>0)) return 0;
+  return clamp01(Number(p.estado_actual_kgms)/init)*100;
+}
+
+function consumoTotalDiaKgMS(p){
+  const hid=p.herd_id||"";
+  if(!hid) return 0;
+  const h=herdById(hid);
+  if(!h) return 0;
+  const n=Number(h.numero_animales||h.count||0);
+  const w=Number(h.peso_vivo_promedio_kg||h.weight||0);
+  const pct=Number(h.consumo_pct_pv||h.pct_pv||0);
+  if(!(n>0 && w>0 && pct>0)) return 0;
+  return n*(w*(pct/100.0));
+}
+
+function stepOneDay(p){
+  const init = ensureEstado(p);
+  if(init<=0) return;
+  if(isOccupied(p)){
+    p.estado_actual_kgms = Number(p.estado_actual_kgms) - consumoTotalDiaKgMS(p);
+  } else {
+    const growth = Number(p.tasa_crecimiento_kgms_ha_dia||DEFAULT_GROWTH_KGMS_HA_DIA) * Number(p.area_ha||0);
+    p.estado_actual_kgms = Number(p.estado_actual_kgms) + (growth>0?growth:0);
+  }
+  // clamp 0..init
+  if(p.estado_actual_kgms < 0) p.estado_actual_kgms = 0;
+  if(p.estado_actual_kgms > init) p.estado_actual_kgms = init;
+}
+
+let _lastUpdateVirtualMs = null;
+
+function applyDailyUpdates(){
+  const vNow = getVirtualNow();            // Date
+  const nowMs = vNow.getTime();            // ms (virtual)
+  if(_lastUpdateVirtualMs==null){
+    _lastUpdateVirtualMs = nowMs;
+    return;
+  }
+
+  // delta de tiempo virtual (en días)
+  let deltaDays = (nowMs - _lastUpdateVirtualMs) / 86400000;
+
+  // Si por algún motivo el reloj virtual va hacia atrás, reanclar.
+  if(!isFinite(deltaDays) || deltaDays < 0){
+    _lastUpdateVirtualMs = nowMs;
+    return;
+  }
+
+  // Evitar saltos enormes en un solo tick (por estabilidad)
+  const MAX_DAYS_PER_TICK = 2;   // puedes subirlo si quieres
+  if(deltaDays > MAX_DAYS_PER_TICK) deltaDays = MAX_DAYS_PER_TICK;
+
+  for(const f of potreros()){
+    if(!isEnabled(f)) continue;
+    const p = f.properties;
+
+    const init = ensureEstado(p);
+    if(init<=0) continue;
+
+    if(isOccupied(p)){
+      // consumo diario * fracción de día
+      p.estado_actual_kgms = Number(p.estado_actual_kgms) - consumoTotalDiaKgMS(p) * deltaDays;
+    } else {
+      // crecimiento diario * fracción de día
+      const growthPerDay = Number(p.tasa_crecimiento_kgms_ha_dia||DEFAULT_GROWTH_KGMS_HA_DIA) * Number(p.area_ha||0);
+      p.estado_actual_kgms = Number(p.estado_actual_kgms) + Math.max(0,growthPerDay) * deltaDays;
+    }
+
+    // clamp: 0..init
+    if(p.estado_actual_kgms < 0) p.estado_actual_kgms = 0;
+    if(p.estado_actual_kgms > init) p.estado_actual_kgms = init;
+
+    p.ultima_actualizacion = todayISO(vNow);
+  }
+
+  _lastUpdateVirtualMs = nowMs;
+}
+
+function stateTextAndPct(p){
+  const pct=Math.round(estadoPct(p));
+  return {label: isOccupied(p)?"Ocupado":"Libre", pct, kind:"state"};
+}
+function dotClassFor(p)
+{
+
+  const pct = estadoPct(p); // 0-100
+
+  if(pct <= 20) return "occ";     // rojo
+  if(pct <= 40) return "warn";    // naranja
+  if(pct <= 60) return "mid";     // amarillo
+  if(pct <= 80) return "good";    // verde claro
+  return "free";                  // verde
+}
+
+// map
+const map=L.map('map',{zoomControl:true});
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20, attribution:'&copy; OpenStreetMap'}).addTo(map);
+
+function refreshLayerStylesAndLabels(){
+  data.features.forEach(f=>{
+    const layer=layerById.get(f.properties.id);
+    if(layer) layer.setStyle(styleFor(f.properties));
+    if(f.properties.tipo==="potrero"){
+      const lbl=labelById.get(f.properties.id);
+      if(lbl){
+        const dot=isOccupied(f.properties)?"🔴":"🟢";
+        lbl.setContent(`${dot} ${f.properties.id}`);
+      }
+    }
+  });
+}
+
+function refreshVisibility(){
+  data.features.forEach(f=>{
+    const layer=layerById.get(f.properties.id);
+    if(!layer) return;
+    const en=isEnabled(f);
+    if(en){ if(!map.hasLayer(layer)) layer.addTo(map); }
+    else{ if(map.hasLayer(layer)) map.removeLayer(layer); }
+    const lbl=labelById.get(f.properties.id);
+    if(lbl){
+      if(en && f.properties.tipo==="potrero"){ if(!map.hasLayer(lbl)) lbl.addTo(map); }
+      else{ if(map.hasLayer(lbl)) map.removeLayer(lbl); }
+    }
+  });
+renderZonas();
+  renderRebanos();
+  renderPotreros();
+  renderDetails();
+}
+
+// stop bubbling
+function stopBubbling(el){
+  if(!el) return;
+  ["click","mousedown","mouseup","pointerdown","pointerup","touchstart"].forEach(ev=>{
+    el.addEventListener(ev, e=>e.stopPropagation(), {passive:true});
+});
+}
+
+function potreroOptions(ps){ return ps.map(p=>`<option value="${p.properties.id}">${p.properties.id} — ${p.properties.nombre||""}</option>`).join(""); }
+function herdOptions(){
+  const opts=['<option value="">— Sin rebaño —</option>'];
+  for(const h of herds){
+    opts.push(`<option value="${h.id}">${h.id} — ${h.label||""} (${h.count||0})</option>`);
+  }
+  return opts.join("");
+}
+
+function renderPotreros(){
+  const list=document.getElementById("potsList");
+  list.innerHTML="";
+  const ps=potreros().filter(isEnabled);
+  document.getElementById("potsCountPill").textContent = ps.length+" potreros";
+  document.getElementById("zonesStatePill").textContent = useZones?("Zonas activas: "+enabledZones.size):"Zonas: desactivadas";
+
+  const optsP=potreroOptions(ps);
+  const optsH=herdOptions();
+
+  ps.forEach(f=>{
+    const p=f.properties;
+    const st=stateTextAndPct(p);
+    const pctText = (st.pct===null) ? "—" : `Estado: ${st.pct}%`;
+    const hid=p.herd_id||"";
+    const h=hid?herdById(hid):null;
+    const tag=h?`${h.species} · ${h.age||"—"} · ${h.count||0} · ${h.label||h.id}`:"sin rebaño";
+
+    const div=document.createElement("div");
+    div.className="item"+(p.id===selectedId?" active":"");
+    div.innerHTML=`
+      <div class="titleRow">
+        <button class="titleBtn" id="title_${p.id}">
+          <span class="dot ${dotClassFor(p)}"></span> ${Math.round(estadoPct(p))}%
+          <span class="name">${p.id} — ${p.nombre||"Sin nombre"}</span>
+        </button>
+        <span class="labelPill">${isOccupied(p)?"OCUPADO":"LIBRE"}</span>
+      </div>
+      <div class="meta">
+        <span class="pill">Area: ${p.area_ha||"—"}</span>
+        <span class="pill">${pctText}</span>
+        <span class="pill">${tag}</span>
+      </div>
+    `;
+    list.appendChild(div);
+
+    const title=document.getElementById(`title_${p.id}`);
+    title.onclick=(e)=>{ e.stopPropagation(); selectFeature(p.id,true); };
+
+    if(p.id===selectedId){
+      const controls=document.createElement("div");
+      controls.className="inlineControls";
+      controls.innerHTML=`
+        <div class="smallLabel">Asignar rebaño</div>
+        <div class="grid2">
+          <div><select id="inline_herd_${p.id}">${optsH}</select></div>
+          <div><button class="btn primary" id="inline_assign_${p.id}">Asignar</button></div>
+        </div>
+        <div class="smallLabel" style="margin-top:10px;">Mover rebaño a</div>
+        <div class="grid2">
+          <div><select id="inline_move_${p.id}">${optsP}</select></div>
+          <div><button class="btn primary" id="inline_move_btn_${p.id}">Mover</button></div>
+        </div>
+      `;
+      div.appendChild(controls);
+
+      const selH=document.getElementById(`inline_herd_${p.id}`);
+      const selM=document.getElementById(`inline_move_${p.id}`);
+      const btnA=document.getElementById(`inline_assign_${p.id}`);
+      const btnM=document.getElementById(`inline_move_btn_${p.id}`);
+
+      selH.value=hid; selM.value=p.id;
+      [selH,selM,btnA,btnM].forEach(stopBubbling);
+// --- FIX dropdown: evitar que el <select> se cierre por eventos que burbujean ---
+["pointerdown","mousedown","click"].forEach(evt=>{
+  selH.addEventListener(evt, e=>e.stopPropagation());
+  selM.addEventListener(evt, e=>e.stopPropagation());
+  btnA.addEventListener(evt, e=>e.stopPropagation());
+  btnM.addEventListener(evt, e=>e.stopPropagation());
+});
+      btnA.onclick=(e)=>{ e.stopPropagation(); assignHerdToPotrero(p.id, selH.value); };
+      btnM.onclick=(e)=>{ e.stopPropagation(); moveHerd(p.id, selM.value); };
+      
+    }
+  });
+// details dropdowns
+  const moveSel=document.getElementById("moveToSelect");
+  const herdSel=document.getElementById("herdAssignSelect");
+  if(moveSel && document.activeElement!==moveSel){
+    moveSel.innerHTML=optsP;
+    if(selectedId && ps.find(x=>x.properties.id===selectedId)) moveSel.value=selectedId;
+  }
+  if(herdSel && document.activeElement!==herdSel){
+    herdSel.innerHTML=optsH;
+    const fsel=data.features.find(x=>x.properties.id===selectedId);
+    if(fsel) herdSel.value=fsel.properties.herd_id||"";
+  }
+  stopBubbling(moveSel); stopBubbling(herdSel);
+}
+
+function renderRebanos(){
+  const list=document.getElementById("herdsList");
+  list.innerHTML="";
+  document.getElementById("herdsCountPill").textContent = `${herds.length} rebaños`;
+
+  for(const h of herds){
+    const assigned = data.features.filter(f=>f.properties.tipo==="potrero" && f.properties.herd_id===h.id)
+      .map(f=>f.properties.id).join(", ") || "—";
+    const div=document.createElement("div");
+    div.className="item";
+    div.innerHTML=`
+      <div class="titleRow">
+        <button class="titleBtn" id="herdTitle_${h.id}">
+          <span class="dot ${Number(h.count||0)>0?"occ":"na"}"></span>
+          <span class="name">${h.id} — ${h.label||"(sin etiqueta)"}</span>
+        </button>
+        <span class="labelPill">${h.count||0}</span>
+      </div>
+      <div class="meta">
+        <span class="pill">${h.species||"—"}</span>
+        <span class="pill">${h.age||"—"}</span>
+        <span class="pill">asignado: ${assigned}</span>
+      </div>
+    `;
+    list.appendChild(div);
+    document.getElementById(`herdTitle_${h.id}`).onclick=(e)=>{ e.stopPropagation(); openHerdModal(h.id); };
+  }
+}
+
+function renderZonas(){
+  const zl=document.getElementById("zonesList");
+  zl.innerHTML="";
+  zones().forEach(z=>{
+    const row=document.createElement("div");
+    row.className="item";
+    const checked=enabledZones.has(z.properties.id);
+    row.innerHTML=`
+      <div class="row" style="justify-content:space-between">
+        <div class="name">${z.properties.id} — ${z.properties.nombre||"Zona"}</div>
+        <input type="checkbox" ${checked?"checked":""} />
+      </div>
+      <div class="meta">
+        <span class="pill">${z.properties.area_ha ?? "—"} ha</span>
+        <span class="pill">potreros: ${potreros().filter(p=>p.properties.zona_id===z.properties.id).length}</span>
+      </div>
+    `;
+    const chk=row.querySelector("input");
+    stopBubbling(chk);
+    chk.onchange=(e)=>{
+      if(e.target.checked) enabledZones.add(z.properties.id);
+      else enabledZones.delete(z.properties.id);
+      saveUI(); refreshVisibility();
+    };
+    zl.appendChild(row);
+  });
+}
+
+function renderDetails(){
+  const card=document.getElementById("detailsCard");
+  const f=data?.features?.find(x=>x.properties.id===selectedId);
+  if(!f || f.properties.tipo!=="potrero" || (useZones && !isEnabled(f))){ card.style.display="none"; return; }
+  card.style.display="block";
+  const p=f.properties;
+  const st=stateTextAndPct(p);
+  const pct = (st.pct===null) ? "—" : (st.kind==="cons" ? `${st.pct}% consumido` : `${st.pct}% recuperado`);
+  const hid=p.herd_id||"";
+  const h=hid?herdById(hid):null;
+  const count=h?Number(h.count||0):0;
+
+  document.getElementById("kv").innerHTML=`
+    <div class="k">ID</div><div>${p.id}</div>
+    <div class="k">Nombre</div><div>${p.nombre||"—"}</div>
+    <div class="k">Zona</div><div>${p.zona_id||"—"}</div>
+    <div class="k">Área</div><div>${p.area_ha ?? "—"} ha</div>
+    <div class="k">Rebaño</div><div>${h ? `${h.id} — ${h.label||""} (${count})` : "—"}</div>
+    <div class="k">Estado</div><div>${st.label} — <b>${pct}</b></div>
+    <div class="k">Última entrada</div><div>${p.ultima_entrada || "—"}</div>
+    <div class="k">Última salida</div><div>${p.ultima_salida || "—"}</div>
+  `;
+}
+
+function selectFeature(id, zoom){
+  selectedId=id;
+  data.features.forEach(f=>{
+    const layer=layerById.get(f.properties.id);
+    if(layer){
+      const sel=f.properties.id===selectedId;
+      layer.setStyle({...styleFor(f.properties), weight: sel?5:3, opacity: sel?1:0.9});
+}
+  });
+const layer=layerById.get(id);
+  if(layer && zoom) map.fitBounds(layer.getBounds(), {padding:[18,18]});
+renderDetails(); renderPotreros();
+}
+
+function assignHerdToPotrero(potreroId, herdId){
+  const f=data.features.find(x=>x.properties.id===potreroId);
+  if(!f) return;
+  const today=todayISO(getVirtualNow());
+
+  // If herdId assigned elsewhere, remove it there
+  if(herdId){
+    const other=data.features.find(x=>x.properties.tipo==="potrero" && x.properties.herd_id===herdId && x.properties.id!==potreroId);
+    if(other){
+      other.properties.herd_id=null;
+      other.properties.ultima_salida=today;
+      other.properties.ultima_entrada=null;
+    }
+  }
+  const prev=f.properties.herd_id||null;
+  f.properties.herd_id = herdId || null;
+
+  if(prev && !herdId){ f.properties.ultima_salida=today; f.properties.ultima_entrada=null; }
+  if(!prev && herdId){ if(!f.properties.ultima_entrada) f.properties.ultima_entrada=today; }
+  if(prev && herdId && prev!==herdId){ f.properties.ultima_entrada=today; }
+
+  saveUser();
+  refreshLayerStylesAndLabels();
+  renderPotreros(); renderRebanos(); renderDetails();
+  checkAdjacencyWarnings(potreroId);
+}
+
+function moveHerd(fromId,toId){
+  // asegurar estado kgMS
+  
+  if(fromId===toId){ toast("Elige un potrero destino diferente."); return; }
+  const from=data.features.find(x=>x.properties.id===fromId);
+  const to=data.features.find(x=>x.properties.id===toId);
+  if(!from||!to) return;
+  const hid=from.properties.herd_id||null;
+  if(!hid){ toast("No hay rebaño en el potrero origen."); return; }
+  const today=todayISO(getVirtualNow());
+
+  from.properties.herd_id=null;
+  from.properties.ultima_salida=today;
+  from.properties.ultima_entrada=null;
+
+  if(to.properties.herd_id && to.properties.herd_id!==hid){
+    toast(`<b>Nota:</b> ${toId} ya tenía un rebaño. Se reemplaza.`);
+  }
+  // ensure not elsewhere
+  const other=data.features.find(x=>x.properties.tipo==="potrero" && x.properties.herd_id===hid);
+  if(other) other.properties.herd_id=null;
+
+  to.properties.herd_id=hid;
+  to.properties.ultima_entrada=today;
+
+  saveUser();
+  refreshLayerStylesAndLabels();
+  renderPotreros(); renderRebanos(); renderDetails();
+  checkAdjacencyWarnings(toId);
+  toast(`<b>Movimiento:</b> ${fromId} → ${toId}<br/>Rebaño: ${hid}`);
+}
+
+function unassignHerd(potreroId){
+  // asegurar estado kgMS
+  
+  const f=data.features.find(x=>x.properties.id===potreroId);
+  if(!f || !f.properties.herd_id){ toast("Este potrero no tiene rebaño."); return; }
+  const ok=confirm("Confirmar: quitar rebaño del potrero (marca salida hoy).");
+  if(!ok) return;
+  assignHerdToPotrero(potreroId,"");
+}
+
+function checkAdjacencyWarnings(featureId){
+  const f=data.features.find(x=>x.properties.id===featureId);
+  if(!f || f.properties.tipo!=="potrero") return;
+  if(!isOccupied(f.properties)) return;
+  const neighbors=(adj && adj[featureId])?adj[featureId]:[];
+  const prob=[];
+  neighbors.forEach(nid=>{
+    const nf=data.features.find(x=>x.properties.id===nid);
+    if(!nf || nf.properties.tipo!=="potrero") return;
+    if(useZones && !isEnabled(nf)) return;
+    if(isOccupied(nf.properties)) prob.push(`${nid} (${nf.properties.nombre||"sin nombre"})`);
+  });
+if(prob.length) toast(`<b>Advertencia:</b> colinda con potreros ocupados:<br/>${prob.join("<br/>")}`);
+}
+
+// Potrero config modal
+function openPotreroModal(){
+  if(!selectedId){ toast("Selecciona un potrero primero."); return; }
+  const f=data.features.find(x=>x.properties.id===selectedId);
+  if(!f) return;
+  document.getElementById("modalBackdrop").style.display="flex";
+  document.getElementById("f_id").value=f.properties.id;
+  document.getElementById("f_nombre").value=f.properties.nombre||"";
+  document.getElementById("f_area").value=f.properties.area_ha ?? "";
+  document.getElementById("f_pasto").value=f.properties.pasto||"";
+  document.getElementById("f_prod").value=Number(f.properties.prod_kgms_ha||0);
+  document.getElementById("f_util").value=Number(f.properties.utilizacion||0);
+document.getElementById("f_entrada").value=f.properties.ultima_entrada||"";
+  document.getElementById("f_salida").value=f.properties.ultima_salida||"";
+document.getElementById("f_notas").value=f.properties.notas||"";
+  // stop bubbling
+   // valores actuales o por defecto
+  document.getElementById("f_prod").value = Number(f.properties.produccion_ms_ha_ciclo ?? f.properties.prod_kgms_ha ?? DEFAULT_PROD_CICLO);
+  document.getElementById("f_util").value = Number(f.properties.utilizacion ?? DEFAULT_UTIL);
+
+  document.getElementById("f_rec_ll").value = Number(f.properties.dias_recuperacion_lluvia ?? DEFAULT_REC_LLUVIA);
+  document.getElementById("f_rec_sq").value = Number(f.properties.dias_recuperacion_sequia ?? DEFAULT_REC_SEQUIA);
+
+  document.getElementById("f_growth").value = Number(f.properties.tasa_crecimiento_kgms_ha_dia ?? DEFAULT_GROWTH_KGMS_HA_DIA);
+  ["f_nombre","f_area","f_pasto","f_prod","f_util","f_entrada","f_salida","f_rec_ll","f_rec_sq","f_growth","f_notas"]
+  .forEach(id=>stopBubbling(document.getElementById(id)));
+}
+function closePotreroModal(){ document.getElementById("modalBackdrop").style.display="none"; }
+
+// Herd modal
+let editingHerdId=null;
+function openHerdModal(herdId=null){
+  editingHerdId=herdId;
+  const isNew=!herdId;
+  document.getElementById("herdModalBackdrop").style.display="flex";
+  document.getElementById("deleteHerdBtn").style.display = isNew ? "none" : "";
+  document.getElementById("herdModalTitle").textContent = isNew ? "Nuevo rebaño" : "Editar rebaño";
+  if(isNew){
+    const next="H"+String(herds.length+1).padStart(2,"0");
+    document.getElementById("h_id").value=next;
+    document.getElementById("h_label").value="";
+    document.getElementById("h_species").value="vacuno";
+    document.getElementById("h_age").value="Toretes";
+    document.getElementById("h_count").value=0;
+    document.getElementById("h_weight").value=300;
+    document.getElementById("h_pct").value=defaultPctPV(document.getElementById("h_age").value);
+    document.getElementById("h_obj").value="engorde";
+    document.getElementById("h_note").value="";
+  }else{
+    const h=herdById(herdId);
+    if(!h) return;
+    document.getElementById("h_id").value=h.id;
+    document.getElementById("h_label").value=h.label||"";
+    document.getElementById("h_species").value=h.species||"vacuno";
+    document.getElementById("h_age").value=h.age||"";
+    document.getElementById("h_count").value=Number(h.count||0);
+    document.getElementById("h_note").value=h.note||"";
+    document.getElementById("h_weight").value=Number(h.weight||h.peso_vivo_promedio_kg||300);
+    document.getElementById("h_pct").value=Number(h.pct_pv||h.consumo_pct_pv||defaultPctPV(h.age));
+    document.getElementById("h_obj").value=h.objetivo||"engorde";
+    document.getElementById("h_note").value=h.note||"";
+}
+  ["h_label","h_species","h_age","h_count","h_note"].forEach(id=>stopBubbling(document.getElementById(id)));
+}
+function closeHerdModal(){ document.getElementById("herdModalBackdrop").style.display="none"; editingHerdId=null; }
+function upsertHerdFromModal(){
+  const id=document.getElementById("h_id").value.trim();
+  const label=document.getElementById("h_label").value.trim();
+  const species=document.getElementById("h_species").value;
+  const age=document.getElementById("h_age").value;
+  //const count=Number(document.getElementById("h_count").value||0);
+  const note=document.getElementById("h_note").value.trim();
+  const weight = Math.max(0, Number(document.getElementById("h_weight").value || 0));
+const pct    = Math.max(0, Number(document.getElementById("h_pct").value || 0));
+const count  = Math.max(0, Number(document.getElementById("h_count").value || 0));
+  if(!id){ toast("ID inválido."); return; }
+  if(!isFinite(count) || count<0){ toast("Cantidad inválida."); return; }
+  const ex=herdById(id);
+  if(ex)
+  { 
+    ex.label=label; 
+    ex.species=species; 
+    ex.age=age; 
+    ex.count=Math.round(count); 
+    ex.note=note; 
+    ex.numero_animales = count;
+    ex.count = count;
+    ex.objetivo = document.getElementById("h_obj").value;
+    ex.count = Math.round(count);
+    ex.numero_animales = Math.round(count);
+    ex.peso_vivo_promedio_kg = weight;
+    ex.weight = weight;
+    ex.consumo_pct_pv = pct;
+    ex.pct_pv = pct;}
+  else{
+  herds.push({
+    id,
+    label,
+    species,
+    age,
+    count:Math.round(count),
+    numero_animales:count,
+    peso_vivo_promedio_kg:weight,
+    weight:weight,
+    consumo_pct_pv:pct,
+    pct_pv:pct,
+    objetivo:document.getElementById("h_obj").value,
+    note
+  });
+}
+  saveHerds();
+  renderRebanos(); renderPotreros(); renderDetails();
+  refreshLayerStylesAndLabels();
+  closeHerdModal();
+}
+function deleteHerdFromModal(){
+  const id=document.getElementById("h_id").value.trim();
+  const ok=confirm(`Eliminar rebaño ${id}? Se desasignará de cualquier potrero.`);
+  if(!ok) return;
+  herds=herds.filter(h=>h.id!==id);
+  const today=todayISO(getVirtualNow());
+  data.features.forEach(f=>{
+    if(f.properties.tipo==="potrero" && f.properties.herd_id===id){
+      f.properties.herd_id=null;
+      f.properties.ultima_salida=today;
+      f.properties.ultima_entrada=null;
+    }
+  });
+saveHerds(); saveUser();
+  renderRebanos(); renderPotreros(); renderDetails();
+  refreshLayerStylesAndLabels();
+  closeHerdModal();
+}
+
+async function init(){
+  baseGeo = await fetch("./features.geojson").then(r=>r.json());
+  adj = await fetch("./adjacency.json").then(r=>r.json());
+
+  const ui=loadJSON(UI_KEY);
+  if(ui){
+    useZones = ui.useZones!==undefined ? ui.useZones : true;
+    enabledZones = new Set(Array.isArray(ui.enabledZones)?ui.enabledZones:[]);
+    timeMode = ui.timeMode || "real";
+    simFactor = Number(ui.simFactor||3600);
+  }
+  document.getElementById("useZonesChk").checked=useZones;
+  document.getElementById("timeMode").value=timeMode;
+  document.getElementById("simSpeed").value=String(simFactor);
+
+  loadHerds();
+  const user=loadJSON(STORAGE_KEY);
+  data = merge(baseGeo, user);
+
+  if(!enabledZones.size && zones().length) zones().forEach(z=>enabledZones.add(z.properties.id));
+  migrateLegacyAnimals();
+
+  // map layers
+  const group=L.geoJSON(data,{
+    style:(feat)=>styleFor(feat.properties),
+    onEachFeature:(feat,layer)=>{
+      const id=feat.properties.id;
+      layerById.set(id,layer);
+      layer.on("click",()=>{ selectedId=id; renderDetails(); renderPotreros(); });
+if(feat.properties.tipo==="potrero"){
+        const center=layer.getBounds().getCenter();
+        const dot=isOccupied(feat.properties)?"🔴":"🟢";
+        const lbl=L.tooltip({permanent:true,direction:"center",className:"potrero-label",opacity:0.95,interactive:false})
+          .setContent(`${dot} ${id}`).setLatLng(center);
+        labelById.set(id,lbl);
+      }
+    }
+  }).addTo(map);
+  map.fitBounds(group.getBounds(),{padding:[22,22]});
+for(const lbl of labelById.values()) lbl.addTo(map);
+
+  // tabs
+  const tabP=document.getElementById("tabPotreros");
+  const tabR=document.getElementById("tabRebanos");
+  const tabZ=document.getElementById("tabZonas");
+  tabP.onclick=()=>{tabP.classList.add("active");tabR.classList.remove("active");tabZ.classList.remove("active");
+    document.getElementById("panelPotreros").style.display="";document.getElementById("panelRebanos").style.display="none";document.getElementById("panelZonas").style.display="none";};
+  tabR.onclick=()=>{tabR.classList.add("active");tabP.classList.remove("active");tabZ.classList.remove("active");
+    document.getElementById("panelRebanos").style.display="";document.getElementById("panelPotreros").style.display="none";document.getElementById("panelZonas").style.display="none";};
+  tabZ.onclick=()=>{tabZ.classList.add("active");tabP.classList.remove("active");tabR.classList.remove("active");
+    document.getElementById("panelZonas").style.display="";document.getElementById("panelPotreros").style.display="none";document.getElementById("panelRebanos").style.display="none";};
+
+  // controls
+  document.getElementById("useZonesChk").onchange=(e)=>{useZones=e.target.checked;saveUI();refreshVisibility();};
+  document.getElementById("timeMode").onchange=(e)=>{timeMode=e.target.value;
+    // Re-anclar el reloj al cambiar de modo para evitar saltos enormes y bucles
+    simStartReal=Date.now();
+    simStartVirtual=getVirtualNow();
+    _lastDayISO=todayISO(getVirtualNow());
+const vNow=getVirtualNow().getTime();simStartVirtual=vNow;simStartReal=Date.now();saveUI();};
+  document.getElementById("simSpeed").onchange=(e)=>{const vNow=getVirtualNow().getTime();simStartVirtual=vNow;simStartReal=Date.now();simFactor=Number(e.target.value||3600);saveUI();};
+
+  // potrero modal
+  document.getElementById("configBtn").onclick=openPotreroModal;
+  document.getElementById("cancelBtn").onclick=closePotreroModal;
+  document.getElementById("modalBackdrop").onclick=(e)=>{if(e.target.id==="modalBackdrop") closePotreroModal();};
+  document.getElementById("saveBtn").onclick=()=>{
+    const f=data.features.find(x=>x.properties.id===selectedId);
+    if(!f) return;
+    const p=f.properties;
+    const nombre=document.getElementById("f_nombre").value.trim(); if(nombre) p.nombre=nombre;
+    const area=Number(document.getElementById("f_area").value); if(isFinite(area)&&area>0) p.area_ha=area;
+    p.pasto=document.getElementById("f_pasto").value.trim();
+    const prod = Number(document.getElementById("f_prod").value || 0);
+const util = Number(document.getElementById("f_util").value || 0);
+
+p.produccion_ms_ha_ciclo = (isFinite(prod) && prod>0) ? prod : DEFAULT_PROD_CICLO;
+// compat con tu campo viejo
+p.prod_kgms_ha = p.produccion_ms_ha_ciclo;
+
+p.utilizacion = (isFinite(util) && util>0) ? util : DEFAULT_UTIL;
+const recLL = Number(document.getElementById("f_rec_ll").value || 0);
+const recSQ = Number(document.getElementById("f_rec_sq").value || 0);
+p.dias_recuperacion_lluvia = (isFinite(recLL) && recLL>0) ? Math.round(recLL) : DEFAULT_REC_LLUVIA;
+p.dias_recuperacion_sequia = (isFinite(recSQ) && recSQ>0) ? Math.round(recSQ) : DEFAULT_REC_SEQUIA;
+
+const growth = Number(document.getElementById("f_growth").value || 0);
+p.tasa_crecimiento_kgms_ha_dia = (isFinite(growth) && growth>=0) ? growth : DEFAULT_GROWTH_KGMS_HA_DIA;
+        const ent=document.getElementById("f_entrada").value.trim(); p.ultima_entrada=ent?ent:null;
+    const sal=document.getElementById("f_salida").value.trim(); p.ultima_salida=sal?sal:null;
+    p.notas=document.getElementById("f_notas").value.trim();
+    saveUser();
+    ensureEstado(p); // recalcula estado_inicial_kgms y clampa estado_actual_kgms 
+    closePotreroModal();
+    renderPotreros(); renderDetails(); refreshLayerStylesAndLabels();
+  };
+
+  // herd modal
+  document.getElementById("addHerdBtn").onclick=()=>openHerdModal(null);
+  document.getElementById("cancelHerdBtn").onclick=closeHerdModal;
+  document.getElementById("herdModalBackdrop").onclick=(e)=>{if(e.target.id==="herdModalBackdrop") closeHerdModal();};
+  document.getElementById("saveHerdBtn").onclick=upsertHerdFromModal;
+  document.getElementById("deleteHerdBtn").onclick=deleteHerdFromModal;
+
+  // detail buttons
+  document.getElementById("assignBtn").onclick=()=>{ if(!selectedId) return; assignHerdToPotrero(selectedId, document.getElementById("herdAssignSelect").value); };
+
+// sugerencia automática de consumo %PV por grupo (editable)
+document.getElementById("h_age").addEventListener("change", ()=>{
+  const elPct=document.getElementById("h_pct");
+  const suggested=defaultPctPV(document.getElementById("h_age").value);
+  if(!elPct.value) { elPct.value=String(suggested); return; }
+});
+document.getElementById("moveBtn").onclick=()=>{ if(!selectedId) return; moveHerd(selectedId, document.getElementById("moveToSelect").value); };
+  document.getElementById("unassignBtn").onclick=()=>{ if(!selectedId) return; unassignHerd(selectedId); };
+
+  // export
+  document.getElementById("exportBtn").onclick=()=>{
+    const payload={finca:"Hacienda San Juan", exportado:new Date().toISOString(), ui:{useZones, enabledZones:[...enabledZones], timeMode, simFactor}, herds,
+      features:data.features.map(f=>f.properties), adjacency:adj};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+const url=URL.createObjectURL(blob);
+    const a=document.createElement("a"); a.href=url; a.download="hacienda_san_juan_beta_v7_export.json";
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  };
+
+  // initial selection
+  const firstPot=potreros().find(isEnabled);
+  if(firstPot) selectedId=firstPot.properties.id;
+
+  refreshVisibility();
+  refreshLayerStylesAndLabels();
+
+  setInterval(()=>{ applyDailyUpdates(); document.getElementById("clockPill").textContent=(timeMode==="real"?"⏱ ":"⏩ ")+formatClock(getVirtualNow()); refreshLayerStylesAndLabels(); }, 800);
+  setInterval(()=>{ renderPotreros(); renderRebanos(); renderDetails(); }, 24000);
+}
+init();
+</script>
+</body>
+</html>
