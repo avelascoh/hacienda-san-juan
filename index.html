@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Hacienda San Juan — Beta v7.2.2-fix (herds normalizados)</title>
+  <title>Hacienda San Juan — Beta v7.2.3</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
   <style>
     :root{--bg:#0b1220;--panel:#101a2e;--panel2:#0f1a33;--text:#e7eefc;--muted:#a9b7d6;--border:rgba(255,255,255,.08);--shadow:0 10px 30px rgba(0,0,0,.35);}
@@ -61,6 +61,12 @@
   margin-right: 8px;
   flex: 0 0 10px;
     }
+    .gearBtn{
+  padding: 4px 7px;
+  min-width: 28px;
+  line-height: 1;
+  font-size: 14px;
+    }
     .dot.occ{background:#d62828;}        /* rojo */
     .dot.warn{background:#f77f00;}       /* naranja */
     .dot.mid{background:#fcbf49;}        /* amarillo */
@@ -76,7 +82,7 @@
 <body>
 <div id="app">
   <div id="sidebar">
-    <h1>Hacienda San Juan — Beta v7.2.2-fix (herds normalizados)</h1>
+    <h1>Hacienda San Juan — Beta v7.2.3</h1>
     <div class="sub">Arreglo: dropdowns ya no hacen zoom. El zoom solo ocurre al hacer clic en el <b>título</b>. Nuevo: <b>Rebaños</b>.</div>
 
     <div class="card">
@@ -124,23 +130,6 @@
         <div class="checkrow"><input type="checkbox" id="useZonesChk" checked /><label style="margin:0">Usar zonas (Z01/Z02)</label></div>
       </div>
     </div>
-
-    <div class="card" id="detailsCard" style="display:none">
-      <div class="row" style="justify-content:space-between"><div style="font-weight:900">Detalle potrero</div></div>
-      <div class="sep"></div>
-      <div class="kv" id="kv"></div>
-      <div class="sep"></div>
-      <div class="grid2">
-        <div><label>Rebaño asignado</label><select id="herdAssignSelect"></select></div>
-        <div><label>Mover a</label><select id="moveToSelect"></select></div>
-      </div>
-      <div class="row" style="margin-top:8px">
-        <button class="btn primary" id="assignBtn">Asignar</button>
-        <button class="btn primary" id="moveBtn">Mover rebaño</button>
-        <button class="btn danger" id="unassignBtn">Quitar rebaño</button>
-      </div>
-      <div class="hint" style="margin-top:10px"><b>Quitar rebaño</b> marca salida hoy. Normalmente usar <b>Mover rebaño</b>.</div>
-    </div>
   </div>
   <div id="map"></div>
 </div>
@@ -158,6 +147,14 @@
     <div class="grid4"><div><label>Días recuperación objetivo (lluvia)</label><input id="f_rec_ll" type="number" step="1" min="1" /></div><div><label>Días recuperación objetivo (sequía)</label><input id="f_rec_sq" type="number" step="1" min="1" /></div><div><label>Crecimiento (kg MS/ha/día)</label><input id="f_growth" type="number" step="1" min="0" /></div><div><label>Notas</label><input id="f_notas" /></div></div>
     <div class="sep"></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" id="cancelBtn">Cancelar</button><button class="btn primary" id="saveBtn">Guardar</button></div>
+    <div>
+<label>Estado actual (%)</label>
+<input id="f_estado_pct" type="number" min="0" max="100" step="1">
+</div>
+
+<button class="btn" id="btn_update_estado">
+Actualizar estado
+</button>
   </div>
 </div>
 
@@ -182,7 +179,6 @@
     </div>
   </div>
 </div>
-
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 const STORAGE_KEY="hacienda_san_juan_beta_v7_2_2";
@@ -250,13 +246,32 @@ function herdById(id){ const h=herds.find(x=>x.id===id)||null; return normalizeH
 
 function saveUser(){
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
-    version:7, savedAt:new Date().toISOString(),
+    version:7,
+    savedAt:new Date().toISOString(),
     features:data.features.map(f=>({
-      id:f.properties.id, nombre:f.properties.nombre, area_ha:f.properties.area_ha, pasto:f.properties.pasto,
-      ultima_entrada:f.properties.ultima_entrada, ultima_salida:f.properties.ultima_salida,
-      dias_recuperacion_obj:f.properties.dias_recuperacion_obj, herd_id:f.properties.herd_id||null,
+      id:f.properties.id,
+      nombre:f.properties.nombre,
+      area_ha:f.properties.area_ha,
+      pasto:f.properties.pasto,
+
+      ultima_entrada:f.properties.ultima_entrada,
+      ultima_salida:f.properties.ultima_salida,
+      dias_recuperacion_obj:f.properties.dias_recuperacion_obj,
+      herd_id:f.properties.herd_id||null,
+
       animales:Number(f.properties.animales||0),
-      prod_kgms_ha:Number(f.properties.prod_kgms_ha||0), utilizacion:Number(f.properties.utilizacion||0), cons_kgms_animal_dia:Number(f.properties.cons_kgms_animal_dia||0),
+      prod_kgms_ha:Number(f.properties.prod_kgms_ha||0),
+      utilizacion:Number(f.properties.utilizacion||0),
+      cons_kgms_animal_dia:Number(f.properties.cons_kgms_animal_dia||0),
+
+      tasa_crecimiento_kgms_ha_dia:Number(f.properties.tasa_crecimiento_kgms_ha_dia||0),
+      produccion_ms_ha_ciclo:Number(f.properties.produccion_ms_ha_ciclo||0),
+      dias_recuperacion_lluvia:Number(f.properties.dias_recuperacion_lluvia||0),
+      dias_recuperacion_sequia:Number(f.properties.dias_recuperacion_sequia||0),
+      estado_inicial_kgms:Number(f.properties.estado_inicial_kgms||0),
+      estado_actual_kgms:Number(f.properties.estado_actual_kgms||0),
+      ultima_actualizacion:f.properties.ultima_actualizacion||null,
+
       notas:f.properties.notas||""
     }))
   },null,2));
@@ -536,7 +551,7 @@ function refreshVisibility(){
 renderZonas();
   renderRebanos();
   renderPotreros();
-  renderDetails();
+  //renderDetails();
 }
 
 // stop bubbling
@@ -560,6 +575,7 @@ function renderPotreros(){
   const list=document.getElementById("potsList");
   list.innerHTML="";
   const ps=potreros().filter(isEnabled);
+  
   document.getElementById("potsCountPill").textContent = ps.length+" potreros";
   document.getElementById("zonesStatePill").textContent = useZones?("Zonas activas: "+enabledZones.size):"Zonas: desactivadas";
 
@@ -578,12 +594,17 @@ function renderPotreros(){
     div.className="item"+(p.id===selectedId?" active":"");
     div.innerHTML=`
       <div class="titleRow">
-        <button class="titleBtn" id="title_${p.id}">
-          <span class="dot ${dotClassFor(p)}"></span> ${Math.round(estadoPct(p))}%
-          <span class="name">${p.id} — ${p.nombre||"Sin nombre"}</span>
-        </button>
-        <span class="labelPill">${isOccupied(p)?"OCUPADO":"LIBRE"}</span>
-      </div>
+  <button class="titleBtn" id="title_${p.id}">
+    <span class="dot ${dotClassFor(p)}"></span>
+    <span id="pct_${p.id}">${Math.round(estadoPct(p))}%</span>
+    <span class="name">${p.id} — ${p.nombre||"Sin nombre"}</span>
+  </button>
+
+  <div class="row" style="gap:6px; align-items:center;">
+    <button class="btn small gearBtn" id="cfg_${p.id}" title="Configurar potrero">⚙</button>
+    <span class="labelPill" id="occ_${p.id}">${isOccupied(p)?"OCUPADO":"LIBRE"}</span>
+  </div>
+</div>
       <div class="meta">
         <span class="pill">Area: ${p.area_ha||"—"}</span>
         <span class="pill">${pctText}</span>
@@ -593,7 +614,18 @@ function renderPotreros(){
     list.appendChild(div);
 
     const title=document.getElementById(`title_${p.id}`);
-    title.onclick=(e)=>{ e.stopPropagation(); selectFeature(p.id,true); };
+title.onclick=(e)=>{
+  e.stopPropagation();
+  selectFeature(p.id,true);
+};
+
+const cfg=document.getElementById(`cfg_${p.id}`);
+stopBubbling(cfg);
+cfg.onclick=(e)=>{
+  e.stopPropagation();
+  selectedId = p.id;
+  openPotreroModal();
+};
 
     if(p.id===selectedId){
       const controls=document.createElement("div");
@@ -632,7 +664,7 @@ function renderPotreros(){
     }
   });
 // details dropdowns
-  const moveSel=document.getElementById("moveToSelect");
+  /*const moveSel=document.getElementById("moveToSelect");
   const herdSel=document.getElementById("herdAssignSelect");
   if(moveSel && document.activeElement!==moveSel){
     moveSel.innerHTML=optsP;
@@ -643,7 +675,7 @@ function renderPotreros(){
     const fsel=data.features.find(x=>x.properties.id===selectedId);
     if(fsel) herdSel.value=fsel.properties.herd_id||"";
   }
-  stopBubbling(moveSel); stopBubbling(herdSel);
+  stopBubbling(moveSel); stopBubbling(herdSel);*/
 }
 
 function renderRebanos(){
@@ -704,7 +736,7 @@ function renderZonas(){
 }
 
 function renderDetails(){
-  const card=document.getElementById("detailsCard");
+  /*const card=document.getElementById("detailsCard");
   const f=data?.features?.find(x=>x.properties.id===selectedId);
   if(!f || f.properties.tipo!=="potrero" || (useZones && !isEnabled(f))){ card.style.display="none"; return; }
   card.style.display="block";
@@ -724,7 +756,8 @@ function renderDetails(){
     <div class="k">Estado</div><div>${st.label} — <b>${pct}</b></div>
     <div class="k">Última entrada</div><div>${p.ultima_entrada || "—"}</div>
     <div class="k">Última salida</div><div>${p.ultima_salida || "—"}</div>
-  `;
+  `;*/
+  return;
 }
 
 function selectFeature(id, zoom){
@@ -738,7 +771,14 @@ function selectFeature(id, zoom){
   });
 const layer=layerById.get(id);
   if(layer && zoom) map.fitBounds(layer.getBounds(), {padding:[18,18]});
-renderDetails(); renderPotreros();
+//renderDetails(); 
+setTimeout(()=>{
+  const active = document.querySelector("#potsList .item.active");
+  if(active){
+    active.scrollIntoView({ behavior:"smooth", block:"center" });
+  }
+}, 0);
+renderPotreros();
 }
 
 function assignHerdToPotrero(potreroId, herdId){
@@ -764,7 +804,8 @@ function assignHerdToPotrero(potreroId, herdId){
 
   saveUser();
   refreshLayerStylesAndLabels();
-  renderPotreros(); renderRebanos(); renderDetails();
+  renderPotreros(); renderRebanos(); 
+  //renderDetails();
   checkAdjacencyWarnings(potreroId);
 }
 
@@ -795,7 +836,8 @@ function moveHerd(fromId,toId){
 
   saveUser();
   refreshLayerStylesAndLabels();
-  renderPotreros(); renderRebanos(); renderDetails();
+  renderPotreros(); renderRebanos(); 
+  //renderDetails();
   checkAdjacencyWarnings(toId);
   toast(`<b>Movimiento:</b> ${fromId} → ${toId}<br/>Rebaño: ${hid}`);
 }
@@ -851,6 +893,8 @@ document.getElementById("f_notas").value=f.properties.notas||"";
   document.getElementById("f_growth").value = Number(f.properties.tasa_crecimiento_kgms_ha_dia ?? DEFAULT_GROWTH_KGMS_HA_DIA);
   ["f_nombre","f_area","f_pasto","f_prod","f_util","f_entrada","f_salida","f_rec_ll","f_rec_sq","f_growth","f_notas"]
   .forEach(id=>stopBubbling(document.getElementById(id)));
+  document.getElementById("f_estado_pct").value =
+Math.round(estadoPct(f.properties));
 }
 function closePotreroModal(){ document.getElementById("modalBackdrop").style.display="none"; }
 
@@ -936,7 +980,8 @@ const count  = Math.max(0, Number(document.getElementById("h_count").value || 0)
   });
 }
   saveHerds();
-  renderRebanos(); renderPotreros(); renderDetails();
+  renderRebanos(); renderPotreros(); 
+  //renderDetails();
   refreshLayerStylesAndLabels();
   closeHerdModal();
 }
@@ -954,7 +999,8 @@ function deleteHerdFromModal(){
     }
   });
 saveHerds(); saveUser();
-  renderRebanos(); renderPotreros(); renderDetails();
+  renderRebanos(); renderPotreros(); 
+  //renderDetails();
   refreshLayerStylesAndLabels();
   closeHerdModal();
 }
@@ -985,17 +1031,30 @@ async function init(){
   const group=L.geoJSON(data,{
     style:(feat)=>styleFor(feat.properties),
     onEachFeature:(feat,layer)=>{
-      const id=feat.properties.id;
-      layerById.set(id,layer);
-      layer.on("click",()=>{ selectedId=id; renderDetails(); renderPotreros(); });
-if(feat.properties.tipo==="potrero"){
-        const center=layer.getBounds().getCenter();
-        const dot=isOccupied(feat.properties)?"🔴":"🟢";
-        const lbl=L.tooltip({permanent:true,direction:"center",className:"potrero-label",opacity:0.95,interactive:false})
-          .setContent(`${dot} ${id}`).setLatLng(center);
-        labelById.set(id,lbl);
-      }
-    }
+  const id=feat.properties.id;
+  layerById.set(id,layer);
+
+  layer.on("click", ()=>{
+    selectFeature(id, false);
+  });
+
+  if(feat.properties.tipo==="potrero"){
+    const center=layer.getBounds().getCenter();
+    const dot=isOccupied(feat.properties)?"🔴":"🟢";
+    const lbl=L.tooltip({
+      permanent:true,
+      direction:"center",
+      className:"potrero-label",
+      opacity:0.95,
+      interactive:false
+    })
+    .setContent(`${dot} ${id}`)
+    .setLatLng(center);
+
+    labelById.set(id,lbl);
+  }
+  renderPotreros();
+}
   }).addTo(map);
   map.fitBounds(group.getBounds(),{padding:[22,22]});
 for(const lbl of labelById.values()) lbl.addTo(map);
@@ -1024,6 +1083,25 @@ const vNow=getVirtualNow().getTime();simStartVirtual=vNow;simStartReal=Date.now(
   // potrero modal
   document.getElementById("configBtn").onclick=openPotreroModal;
   document.getElementById("cancelBtn").onclick=closePotreroModal;
+  document.getElementById("btn_update_estado").onclick = ()=>{
+  const f = data.features.find(x => x.properties.id === selectedId);
+  if(!f) return;
+
+  const p = f.properties;
+  const pct = Number(document.getElementById("f_estado_pct").value || 0);
+  if(!isFinite(pct)) return;
+
+  const init = ensureEstado(p);
+  p.estado_actual_kgms = init * pct / 100;
+
+  if(p.estado_actual_kgms < 0) p.estado_actual_kgms = 0;
+  if(p.estado_actual_kgms > init) p.estado_actual_kgms = init;
+
+  saveUser();
+  renderPotreros();
+  //renderDetails();
+  refreshLayerStylesAndLabels();
+};
   document.getElementById("modalBackdrop").onclick=(e)=>{if(e.target.id==="modalBackdrop") closePotreroModal();};
   document.getElementById("saveBtn").onclick=()=>{
     const f=data.features.find(x=>x.properties.id===selectedId);
@@ -1034,7 +1112,6 @@ const vNow=getVirtualNow().getTime();simStartVirtual=vNow;simStartReal=Date.now(
     p.pasto=document.getElementById("f_pasto").value.trim();
     const prod = Number(document.getElementById("f_prod").value || 0);
 const util = Number(document.getElementById("f_util").value || 0);
-
 p.produccion_ms_ha_ciclo = (isFinite(prod) && prod>0) ? prod : DEFAULT_PROD_CICLO;
 // compat con tu campo viejo
 p.prod_kgms_ha = p.produccion_ms_ha_ciclo;
@@ -1053,7 +1130,9 @@ p.tasa_crecimiento_kgms_ha_dia = (isFinite(growth) && growth>=0) ? growth : DEFA
     saveUser();
     ensureEstado(p); // recalcula estado_inicial_kgms y clampa estado_actual_kgms 
     closePotreroModal();
-    renderPotreros(); renderDetails(); refreshLayerStylesAndLabels();
+    renderPotreros(); 
+    //renderDetails(); 
+    refreshLayerStylesAndLabels();
   };
 
   // herd modal
@@ -1064,7 +1143,7 @@ p.tasa_crecimiento_kgms_ha_dia = (isFinite(growth) && growth>=0) ? growth : DEFA
   document.getElementById("deleteHerdBtn").onclick=deleteHerdFromModal;
 
   // detail buttons
-  document.getElementById("assignBtn").onclick=()=>{ if(!selectedId) return; assignHerdToPotrero(selectedId, document.getElementById("herdAssignSelect").value); };
+  //document.getElementById("assignBtn").onclick=()=>{ if(!selectedId) return; assignHerdToPotrero(selectedId, document.getElementById("herdAssignSelect").value); };
 
 // sugerencia automática de consumo %PV por grupo (editable)
 document.getElementById("h_age").addEventListener("change", ()=>{
@@ -1072,8 +1151,8 @@ document.getElementById("h_age").addEventListener("change", ()=>{
   const suggested=defaultPctPV(document.getElementById("h_age").value);
   if(!elPct.value) { elPct.value=String(suggested); return; }
 });
-document.getElementById("moveBtn").onclick=()=>{ if(!selectedId) return; moveHerd(selectedId, document.getElementById("moveToSelect").value); };
-  document.getElementById("unassignBtn").onclick=()=>{ if(!selectedId) return; unassignHerd(selectedId); };
+//document.getElementById("moveBtn").onclick=()=>{ if(!selectedId) return; moveHerd(selectedId, document.getElementById("moveToSelect").value); };
+  //document.getElementById("unassignBtn").onclick=()=>{ if(!selectedId) return; unassignHerd(selectedId); };
 
   // export
   document.getElementById("exportBtn").onclick=()=>{
@@ -1085,6 +1164,8 @@ const url=URL.createObjectURL(blob);
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
   };
 
+
+
   // initial selection
   const firstPot=potreros().find(isEnabled);
   if(firstPot) selectedId=firstPot.properties.id;
@@ -1093,7 +1174,10 @@ const url=URL.createObjectURL(blob);
   refreshLayerStylesAndLabels();
 
   setInterval(()=>{ applyDailyUpdates(); document.getElementById("clockPill").textContent=(timeMode==="real"?"⏱ ":"⏩ ")+formatClock(getVirtualNow()); refreshLayerStylesAndLabels(); }, 800);
-  setInterval(()=>{ renderPotreros(); renderRebanos(); renderDetails(); }, 24000);
+  setInterval(()=>{ renderPotreros(); renderRebanos(); 
+    //renderDetails();
+   }, 24000);
+  
 }
 init();
 </script>
